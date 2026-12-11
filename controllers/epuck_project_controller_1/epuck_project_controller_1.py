@@ -5,6 +5,7 @@ from utilities import normalize_to_range
 from PPO_agent import PPOAgent, Transition
 
 from gym.spaces import Box, Discrete
+from datetime import datetime
 import numpy as np
 import pathlib
 
@@ -198,17 +199,9 @@ def agent_files_exist(save_stem):
   )
 
 
-def next_available_agent_path(base_name=TRAINED_AGENT_NAME):
-  """
-  Return a path stem that will not overwrite existing saves.
-  Uses base_name, then base_name_1, base_name_2, ...
-  """
-  if not agent_files_exist(base_name):
-    return trained_agents_dir / base_name
-  suffix = 1
-  while agent_files_exist(f"{base_name}_{suffix}"):
-    suffix += 1
-  return trained_agents_dir / f"{base_name}_{suffix}"
+def timestamped_agent_path(base_name=TRAINED_AGENT_NAME):
+  stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+  return trained_agents_dir / f"{base_name}_{stamp}"
 
 
 trained_agent_path = trained_agents_dir / TRAINED_AGENT_NAME
@@ -254,14 +247,15 @@ while not solved and episode_count < EPISODE_LIMIT:
   episode_count += 1
 
 
-# Deploy the agent after solving or reaching max episodes
-if not solved:
-  print("Task is not solved, deploying agent for testing...")
-elif solved:
+# Save and deploy after training (solved or episode limit)
+if solved:
   print("Task is solved, deploying agent for testing...")
-  save_path = next_available_agent_path(TRAINED_AGENT_NAME)
-  print("Saving agent to:", save_path)
-  agent.save(str(save_path))
+else:
+  print("Task is not solved, deploying agent for testing...")
+
+save_path = timestamped_agent_path(TRAINED_AGENT_NAME)
+print("Saving agent to:", save_path)
+agent.save(str(save_path))
 
 observation = env.reset()
 
