@@ -11,8 +11,8 @@ class CartpoleRobot(RobotSupervisorEnv):
     def __init__(self):
         super().__init__()
         
-        # NOTE: observation_space is just defining the RL agents inputs and each inputs range of values
-        #       In this case there are 4 veriables, with the low array defining their min values, and the high array defining their max values
+        # NOTE: observation_space is just defining the RL agent's inputs and each inputs range of values
+        #       In this case there are 4 variables, with the low array defining their min values, and the high array defining their max values
         #       In order these values are: Cart Position x axis, Cart Velocity, Pole Angle, Pole Velocity at Tip
         # Define agent's observation space using Gym's Box, setting the lowest and highest possible values
         self.observation_space = Box(low=np.array([-0.4, -np.inf, -1.3, -np.inf]),

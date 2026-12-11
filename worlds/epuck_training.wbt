@@ -3,7 +3,6 @@
 EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2027a/projects/objects/backgrounds/protos/TexturedBackground.proto"
 EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2027a/projects/objects/backgrounds/protos/TexturedBackgroundLight.proto"
 EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2027a/projects/objects/floors/protos/RectangleArena.proto"
-EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2027a/projects/objects/factory/containers/protos/WoodenBox.proto"
 EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2027a/projects/robots/gctronic/e-puck/protos/E-puck.proto"
 
 WorldInfo {
@@ -14,7 +13,7 @@ WorldInfo {
 }
 Viewpoint {
   orientation -0.2324493692067285 -0.14943881545798998 0.9610594836896971 3.9676615263416637
-  position 0.2768847838918187 0.2403033535301425 0.26892434176287777
+  position 2.7803556255490234 3.2521825561942292 2.3376565619332403
   follow "e-puck"
 }
 TexturedBackground {
@@ -43,17 +42,26 @@ Solid {
 E-puck {
   rotation 0 0 1 1.57
   controller "epuck_project_controller_1"
+  supervisor TRUE
 }
-Solid {
-  translation 0.2 0 0.02
+DEF RED_BALL Solid {
+  translation 0 0.75 0.02
   children [
     Shape {
-      appearance PBRAppearance { baseColor 1 0.2 0.2 roughness 1 metalness 0 }
-      geometry Sphere { radius 0.02 }
+      appearance PBRAppearance {
+        baseColor 1 0.2 0.2
+        roughness 1
+        metalness 0
+      }
+      geometry Sphere {
+        radius 0.02
+      }
     }
   ]
   name "red_ball"
-  boundingObject Sphere { radius 0.02 }
+  boundingObject Sphere {
+    radius 0.02
+  }
   physics Physics {
     density -1
     mass 0.02
