@@ -142,7 +142,7 @@ class BallPusherRobot(RobotSupervisorEnv):
         if dist < GOAL_THRES:
           reward += GOAL_REWARD
       case _:
-        raise ValueError(f"Unknown REWARD_TYPE: {REWARD_TYPE!r} (expected 'A', 'B', or 'C')")
+        raise ValueError(f"Unknown REWARD_TYPE: {REWARD_TYPE!r} (expected 'A', 'B', 'C', or 'D')")
 
     self.prev_dist = dist
     return reward
