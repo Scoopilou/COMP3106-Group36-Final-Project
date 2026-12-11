@@ -6,6 +6,7 @@ from PPO_agent import PPOAgent, Transition
 
 from gym.spaces import Box, Discrete
 from datetime import datetime
+import csv
 import numpy as np
 import pathlib
 
@@ -20,8 +21,8 @@ SOLVED_SUCCESS_RATE = 0.8   # percent of successes required in success window
 MOTOR_SPEED = 5.0           # wheel velocity magnitude (rad/s)
 NUM_ACTIONS = 3             # forward, turn left, turn right
 EPISODE_LIMIT = 1000        # max training episodes
-TRAINED_AGENT_NAME = "epuck_ball_seek"
-LOAD_BASE_AGENT = False
+TRAINED_AGENT_NAME = "epuck_ball_seek_2026-12-11_06-27-38" 
+LOAD_BASE_AGENT = True
 BALL_Z_POS = 0.02
 WALL_MARGIN = 0.5 # for randomizing position of the ball
 ARENA_HALF = 1.0  # world is 2x2 meters
@@ -175,12 +176,19 @@ class BallPusherRobot(RobotSupervisorEnv):
 env = BallPusherRobot()
 agent = PPOAgent(number_of_inputs=env.observation_space.shape[0], number_of_actor_outputs=env.action_space.n)
 
-trained_agents_dir = pathlib.Path(__file__).parent / "trained_agents"
+controller_dir = pathlib.Path(__file__).parent
+trained_agents_dir = controller_dir / "trained_agents"
 trained_agents_dir.mkdir(exist_ok=True)
 
+output_dir = controller_dir / "output"
+output_dir.mkdir(exist_ok=True)
+run_stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+episode_csv_path = output_dir / f"episode_data_{run_stamp}.csv"
+time_elapsed_csv_path = output_dir / f"time_elapsed_{run_stamp}.csv"
 
+
+# Check if an agent file exists for loading in (looks for actor and critic pickles)
 def agent_files_exist(save_stem):
-  """True if both actor and critic pickles exist for this save stem."""
   return (
     (trained_agents_dir / f"{save_stem}_actor.pkl").is_file()
     and (trained_agents_dir / f"{save_stem}_critic.pkl").is_file()
@@ -192,6 +200,37 @@ def timestamped_agent_path(base_name=TRAINED_AGENT_NAME):
   return trained_agents_dir / f"{base_name}_{stamp}"
 
 
+# Initilize the CSV file for storing episode stats
+def init_episode_csv(path):
+  with path.open("w", newline="", encoding="utf-8") as f:
+    writer = csv.writer(f)
+    writer.writerow(["episode_num", "score", "steps_taken", "success"])
+
+# Log an episode to the CSV episode stats file
+def log_episode_csv(path, episode_num, score, steps_taken, success):
+  with path.open("a", newline="", encoding="utf-8") as f:
+    writer = csv.writer(f)
+    writer.writerow([episode_num, score, steps_taken, success])
+
+
+def write_time_elapsed_csv(path, start_time, end_time):
+  elapsed = end_time - start_time
+  # Format elapsed as H:MM:SS.mmm for readability
+  total_seconds = elapsed.total_seconds()
+  hours, rem = divmod(total_seconds, 3600)
+  minutes, seconds = divmod(rem, 60)
+  elapsed_str = f"{int(hours)}:{int(minutes):02d}:{seconds:06.3f}"
+
+  with path.open("w", newline="", encoding="utf-8") as f:
+    writer = csv.writer(f)
+    writer.writerow(["start_time", "end_time", "time_elapsed"])
+    writer.writerow([
+      start_time.strftime("%Y-%m-%d %H:%M:%S"),
+      end_time.strftime("%Y-%m-%d %H:%M:%S"),
+      elapsed_str,
+    ])
+
+
 trained_agent_path = trained_agents_dir / TRAINED_AGENT_NAME
 if LOAD_BASE_AGENT and agent_files_exist(TRAINED_AGENT_NAME):
   print("Loading agent from trained data...")
@@ -199,8 +238,13 @@ if LOAD_BASE_AGENT and agent_files_exist(TRAINED_AGENT_NAME):
 elif LOAD_BASE_AGENT:
   print("LOAD_BASE_AGENT is True but no base save found; training from scratch.")
 
+init_episode_csv(episode_csv_path)
+print("Logging episode data to:", episode_csv_path)
+print("Will log training duration to:", time_elapsed_csv_path)
+
 solved = False
 episode_count = 0
+training_start_time = datetime.now()
 
 # Run outer loop until the episodes limit is reached or the task is solved
 while not solved and episode_count < EPISODE_LIMIT:
@@ -229,13 +273,25 @@ while not solved and episode_count < EPISODE_LIMIT:
       solved = env.solved()  # Check whether the task is solved
       break
 
-  print(
-    "\nEpisode #", episode_count,
-    "Score:", round(env.episode_score, 3),
-    "Success:", bool(env.reached_goal),
-  )
+  success = bool(env.reached_goal)
+  steps_taken = env.episode_step
+  score = round(env.episode_score, 6)
+  log_episode_csv(episode_csv_path, episode_count, score, steps_taken, success)
+
+  # print(
+  #   "\nEpisode #", episode_count,
+  #   "Score:", round(env.episode_score, 3),
+  #   "Steps:", steps_taken,
+  #   "Success:", success,
+  # )
   episode_count += 1
 
+training_end_time = datetime.now()
+write_time_elapsed_csv(time_elapsed_csv_path, training_start_time, training_end_time)
+print(
+  "Training duration saved to:", time_elapsed_csv_path,
+  "| elapsed:", (training_end_time - training_start_time),
+)
 
 save_path = timestamped_agent_path(TRAINED_AGENT_NAME)
 print("Saving agent to:", save_path)
