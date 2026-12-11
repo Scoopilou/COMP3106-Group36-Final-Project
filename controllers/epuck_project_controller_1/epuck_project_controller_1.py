@@ -20,12 +20,13 @@ SOLVED_WINDOW = 20          # size of window of most recent episodes to determin
 SOLVED_SUCCESS_RATE = 0.8   # percent of successes required in success window
 MOTOR_SPEED = 5.0           # wheel velocity magnitude (rad/s)
 NUM_ACTIONS = 3             # forward, turn left, turn right
-EPISODE_LIMIT = 0           # max training episodes
-TRAINED_AGENT_NAME = "reward_A_2000" 
-LOAD_BASE_AGENT = True
+EPISODE_LIMIT = 2000        # max training episodes
+TRAINED_AGENT_NAME = "reward_B_2000" 
+LOAD_BASE_AGENT = False
 BALL_Z_POS = 0.02
-WALL_MARGIN = 0.2 # for randomizing position of the ball
+WALL_MARGIN = 0.5 # for randomizing position of the ball
 ARENA_HALF = 1.0  # world is 2x2 meters
+REWARD_TYPE = "B"
 
 
 class BallPusherRobot(RobotSupervisorEnv):
@@ -119,10 +120,24 @@ class BallPusherRobot(RobotSupervisorEnv):
     if self.prev_dist is None:
       self.prev_dist = dist
 
-    # Compute reward 
-    reward = (self.prev_dist - dist) - TIME_PENALTY
-    if dist < GOAL_THRES:
-      reward += GOAL_REWARD
+    match REWARD_TYPE:
+      case "A":
+        # Dense distance reward
+        reward = (self.prev_dist - dist) - TIME_PENALTY
+        if dist < GOAL_THRES:
+          reward += GOAL_REWARD
+      case "B":
+        # Sparse reward
+        reward = 0.0
+        if dist < GOAL_THRES:
+          reward += GOAL_REWARD
+      case "C":
+        # Cost-efficiency reward
+        reward = -TIME_PENALTY
+        if dist < GOAL_THRES:
+          reward += GOAL_REWARD
+      case _:
+        raise ValueError(f"Unknown REWARD_TYPE: {REWARD_TYPE!r} (expected 'A', 'B', or 'C')")
 
     self.prev_dist = dist
     return reward
@@ -280,12 +295,6 @@ if EPISODE_LIMIT > 0:
     score = round(env.episode_score, 6)
     log_episode_csv(episode_csv_path, episode_count, score, steps_taken, success)
 
-    # print(
-    #   "\nEpisode #", episode_count,
-    #   "Score:", round(env.episode_score, 3),
-    #   "Steps:", steps_taken,
-    #   "Success:", success,
-    # )
     episode_count += 1
 
   training_end_time = datetime.now()
