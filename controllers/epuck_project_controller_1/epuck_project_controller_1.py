@@ -15,13 +15,17 @@ GOAL_THRES = 0.08           # meters; counts as reaching the ball
 STEPS_PER_EPISODE = 500     # enough to reach a 0.75m ball with turns?
 TIME_PENALTY = 0.01         # per-step reward penalty
 GOAL_REWARD = 10.0          # bonus when the ball is reached
-SOLVED_WINDOW = 5           # size of window of most recent episodes to determine if solved
+SOLVED_WINDOW = 20          # size of window of most recent episodes to determine if solved
 SOLVED_SUCCESS_RATE = 0.8   # percent of successes required in success window
 MOTOR_SPEED = 5.0           # wheel velocity magnitude (rad/s)
 NUM_ACTIONS = 3             # forward, turn left, turn right
-EPISODE_LIMIT = 200         # max training episodes
+EPISODE_LIMIT = 1000        # max training episodes
 TRAINED_AGENT_NAME = "epuck_ball_seek"
 LOAD_BASE_AGENT = False
+BALL_Z_POS = 0.02
+WALL_MARGIN = 0.5 # for randomizing position of the ball
+ARENA_HALF = 1.0  # world is 2x2 meters
+
 
 class BallPusherRobot(RobotSupervisorEnv):
   def __init__(self):
@@ -86,10 +90,25 @@ class BallPusherRobot(RobotSupervisorEnv):
 
   def get_default_observation(self):
     self._setup_devices()
+    self._randomize_ball()
     self.episode_step = 0
     self.prev_dist = None
     self.reached_goal = False
     return self.get_observations()
+
+  def _randomize_ball(self):
+    lo = -ARENA_HALF + WALL_MARGIN
+    hi = ARENA_HALF - WALL_MARGIN
+
+    # Make sure the ball spawns a min distance from the robot
+    while True:
+      x = float(np.random.uniform(lo, hi))
+      y = float(np.random.uniform(lo, hi))
+      if np.hypot(x, y) >= 0.3:
+        break
+
+    self.ball.getField("translation").setSFVec3f([x, y, BALL_Z_POS])
+    self.ball.resetPhysics()  # clear any leftover physics
 
   def get_reward(self, action=None):
     self._setup_devices()
