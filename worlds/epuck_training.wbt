@@ -23,7 +23,7 @@ TexturedBackgroundLight {
 RectangleArena {
   floorSize 2 2
 }
-Solid {
+DEF RED_GOAL Solid {
   translation -0.6 0.6 0.0001
   children [
     Shape {
@@ -43,9 +43,10 @@ E-puck {
   rotation 0 0 1 1.57
   controller "epuck_project_controller_1"
   supervisor TRUE
+  kinematic TRUE
 }
 DEF RED_BALL Solid {
-  translation 0 0.75 0.02
+  translation 0 0.5 0.02
   children [
     Shape {
       appearance PBRAppearance {
