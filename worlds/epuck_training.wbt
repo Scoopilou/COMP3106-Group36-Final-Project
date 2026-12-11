@@ -23,22 +23,6 @@ TexturedBackgroundLight {
 RectangleArena {
   floorSize 2 2
 }
-DEF RED_GOAL Solid {
-  translation -0.6 0.6 0.0001
-  children [
-    Shape {
-      appearance PBRAppearance {
-        baseColor 1 0 0
-        roughness 1
-        metalness 0
-      }
-      geometry Plane {
-        size 0.25 0.25
-      }
-    }
-  ]
-  name "red_dropoff_zone"
-}
 E-puck {
   rotation 0 0 1 1.57
   controller "epuck_project_controller_1"

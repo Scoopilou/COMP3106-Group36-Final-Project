@@ -20,11 +20,11 @@ SOLVED_WINDOW = 20          # size of window of most recent episodes to determin
 SOLVED_SUCCESS_RATE = 0.8   # percent of successes required in success window
 MOTOR_SPEED = 5.0           # wheel velocity magnitude (rad/s)
 NUM_ACTIONS = 3             # forward, turn left, turn right
-EPISODE_LIMIT = 1000        # max training episodes
-TRAINED_AGENT_NAME = "epuck_ball_seek_2026-12-11_06-27-38" 
+EPISODE_LIMIT = 0           # max training episodes
+TRAINED_AGENT_NAME = "reward_A_2000" 
 LOAD_BASE_AGENT = True
 BALL_Z_POS = 0.02
-WALL_MARGIN = 0.5 # for randomizing position of the ball
+WALL_MARGIN = 0.2 # for randomizing position of the ball
 ARENA_HALF = 1.0  # world is 2x2 meters
 
 
@@ -238,78 +238,90 @@ if LOAD_BASE_AGENT and agent_files_exist(TRAINED_AGENT_NAME):
 elif LOAD_BASE_AGENT:
   print("LOAD_BASE_AGENT is True but no base save found; training from scratch.")
 
-init_episode_csv(episode_csv_path)
-print("Logging episode data to:", episode_csv_path)
-print("Will log training duration to:", time_elapsed_csv_path)
-
 solved = False
-episode_count = 0
-training_start_time = datetime.now()
 
-# Run outer loop until the episodes limit is reached or the task is solved
-while not solved and episode_count < EPISODE_LIMIT:
-  observation = env.reset()
-  env.episode_score = 0
+if EPISODE_LIMIT > 0:
+  init_episode_csv(episode_csv_path)
+  print("Logging episode data to:", episode_csv_path)
+  print("Will log training duration to:", time_elapsed_csv_path)
 
-  for step in range(env.steps_per_episode):
-    # In training mode the agent samples from the probability distribution, naturally
-    # implementing exploration
-    selected_action, action_prob = agent.work(observation, type_="selectAction")
-    # Step the supervisor to get the current selected_action's reward, the new observation and 
-    # whether we reached the done condition.
-    new_observation, reward, done, info = env.step([selected_action])
+  episode_count = 0
+  training_start_time = datetime.now()
 
-    # Save the current state transition in agent's memory
-    trans = Transition(observation, selected_action, action_prob, reward, new_observation)
-    agent.store_transition(trans)
+  # Run outer loop until the episodes limit is reached or the task is solved
+  while not solved and episode_count < EPISODE_LIMIT:
+    observation = env.reset()
+    env.episode_score = 0
 
-    env.episode_score += reward
-    observation = new_observation
+    for step in range(env.steps_per_episode):
+      # In training mode the agent samples from the probability distribution, naturally
+      # implementing exploration
+      selected_action, action_prob = agent.work(observation, type_="selectAction")
+      # Step the supervisor to get the current selected_action's reward, the new observation and
+      # whether we reached the done condition.
+      new_observation, reward, done, info = env.step([selected_action])
 
-    if done:
-      env.episode_score_list.append(env.episode_score)
-      env.episode_success_list.append(1 if env.reached_goal else 0)
-      agent.train_step(batch_size=step + 1)
-      solved = env.solved()  # Check whether the task is solved
-      break
+      # Save the current state transition in agent's memory
+      trans = Transition(observation, selected_action, action_prob, reward, new_observation)
+      agent.store_transition(trans)
 
-  success = bool(env.reached_goal)
-  steps_taken = env.episode_step
-  score = round(env.episode_score, 6)
-  log_episode_csv(episode_csv_path, episode_count, score, steps_taken, success)
+      env.episode_score += reward
+      observation = new_observation
 
-  # print(
-  #   "\nEpisode #", episode_count,
-  #   "Score:", round(env.episode_score, 3),
-  #   "Steps:", steps_taken,
-  #   "Success:", success,
-  # )
-  episode_count += 1
+      if done:
+        env.episode_score_list.append(env.episode_score)
+        env.episode_success_list.append(1 if env.reached_goal else 0)
+        agent.train_step(batch_size=step + 1)
+        solved = env.solved()  # Check whether the task is solved
+        break
 
-training_end_time = datetime.now()
-write_time_elapsed_csv(time_elapsed_csv_path, training_start_time, training_end_time)
-print(
-  "Training duration saved to:", time_elapsed_csv_path,
-  "| elapsed:", (training_end_time - training_start_time),
-)
+    success = bool(env.reached_goal)
+    steps_taken = env.episode_step
+    score = round(env.episode_score, 6)
+    log_episode_csv(episode_csv_path, episode_count, score, steps_taken, success)
 
-save_path = timestamped_agent_path(TRAINED_AGENT_NAME)
-print("Saving agent to:", save_path)
-agent.save(str(save_path))
+    # print(
+    #   "\nEpisode #", episode_count,
+    #   "Score:", round(env.episode_score, 3),
+    #   "Steps:", steps_taken,
+    #   "Success:", success,
+    # )
+    episode_count += 1
 
-# Save and deploy after training (solved or episode limit)
-if solved:
-  print("Task is solved, deploying agent for testing...")
+  training_end_time = datetime.now()
+  write_time_elapsed_csv(time_elapsed_csv_path, training_start_time, training_end_time)
+  print(
+    "Training duration saved to:", time_elapsed_csv_path,
+    "| elapsed:", (training_end_time - training_start_time),
+  )
+
+  save_path = timestamped_agent_path(TRAINED_AGENT_NAME)
+  print("Saving agent to:", save_path)
+  agent.save(str(save_path))
+
+  # Save and deploy after training (solved or episode limit)
+  if solved:
+    print("Task is solved, deploying agent for testing...")
+  else:
+    print("Task is not solved, deploying agent for testing...")
+
 else:
-  print("Task is not solved, deploying agent for testing...")
+  print("EPISODE_LIMIT=0: skipping training and going right to testing...")
 
 observation = env.reset()
+env.episode_score = 0
 
 # Test the agent indefinitely
 while True:
-  # Pick the action with the highest score
-  selected_action, action_prob = agent.work(observation, type_="selectActionMax")
-  observation, _, done, _ = env.step([selected_action])
+  # selectAction picks actions mostly according to the policy but allows for some exploration
+  selected_action, action_prob = agent.work(observation, type_="selectAction")
+  observation, reward, done, _ = env.step([selected_action])
+  env.episode_score += reward
   if done:
-    print("Testing episode done.")
+    print(
+      "Testing episode done.",
+      "Score:", round(env.episode_score, 3),
+      "Success:", bool(env.reached_goal),
+    )
     observation = env.reset()
+    env.episode_score = 0
