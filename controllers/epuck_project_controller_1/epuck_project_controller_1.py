@@ -136,6 +136,11 @@ class BallPusherRobot(RobotSupervisorEnv):
         reward = -TIME_PENALTY
         if dist < GOAL_THRES:
           reward += GOAL_REWARD
+      case "D":
+        # ANOTHER dense distance reward
+        reward = -dist
+        if dist < GOAL_THRES:
+          reward += GOAL_REWARD
       case _:
         raise ValueError(f"Unknown REWARD_TYPE: {REWARD_TYPE!r} (expected 'A', 'B', or 'C')")
 

@@ -8,8 +8,7 @@ Group Members:
 
 ----- Project Status -----
 --------------------------
-Currently this project only consists of the Deepbots tutorial project with no code 
-changes or additional contributions made by our team.
+TODO: Finish this
 
 
 ----- Sources -----
