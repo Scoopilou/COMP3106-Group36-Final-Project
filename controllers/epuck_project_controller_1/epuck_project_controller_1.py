@@ -16,18 +16,20 @@ GOAL_THRES = 0.08           # meters; counts as reaching the ball
 STEPS_PER_EPISODE = 500     # enough to reach a 0.75m ball with turns?
 TIME_PENALTY = 0.01         # per-step reward penalty
 ALIGN_WEIGHT = 0.01         # heading bonus/penalty
+PROGRESS_WEIGHT = 10.0      # scales millimetre-scale distance progress for F
+HEADING_PROGRESS_WEIGHT = 1.0  # scales turn-step heading improvement for F
 GOAL_REWARD = 10.0          # bonus when the ball is reached
-SOLVED_WINDOW = 20          # size of window of most recent episodes to determine if solved
-SOLVED_SUCCESS_RATE = 0.8   # percent of successes required in success window
+SOLVED_WINDOW = 4000          # size of window of most recent episodes to determine if solved
+SOLVED_SUCCESS_RATE = 1.0   # percent of successes required in success window
 MOTOR_SPEED = 5.0           # wheel velocity magnitude (rad/s)
 NUM_ACTIONS = 3             # forward, turn left, turn right
-EPISODE_LIMIT = 2000        # max training episodes
-TRAINED_AGENT_NAME = "reward_E_2000" 
+EPISODE_LIMIT = 4000        # max training episodes
+TRAINED_AGENT_NAME = "reward_F_4000" 
 LOAD_BASE_AGENT = False
 BALL_Z_POS = 0.02
 WALL_MARGIN = 0.5 # for randomizing position of the ball
 ARENA_HALF = 1.0  # world is 2x2 meters
-REWARD_TYPE = "E"
+REWARD_TYPE = "F"
 
 
 class BallPusherRobot(RobotSupervisorEnv):
@@ -49,6 +51,7 @@ class BallPusherRobot(RobotSupervisorEnv):
     self._setup_devices()
 
     self.prev_dist = None
+    self.prev_align = None
     self.steps_per_episode = STEPS_PER_EPISODE
     self.episode_step = 0
     self.episode_score = 0
@@ -96,6 +99,7 @@ class BallPusherRobot(RobotSupervisorEnv):
     self._randomize_ball()
     self.episode_step = 0
     self.prev_dist = None
+    self.prev_align = None
     self.reached_goal = False
     return self.get_observations()
 
@@ -121,6 +125,10 @@ class BallPusherRobot(RobotSupervisorEnv):
     if self.prev_dist is None:
       self.prev_dist = dist
 
+    align = rel_x / (dist + 1e-8)  # +1 ball ahead, 0 side, -1 behind
+    if self.prev_align is None:
+      self.prev_align = align
+
     match REWARD_TYPE:
       case "A":
         # Dense distance reward
@@ -145,14 +153,25 @@ class BallPusherRobot(RobotSupervisorEnv):
       case "E":
         # Heading-based progress reward
         progress = self.prev_dist - dist
-        align = rel_x / (dist + 1e-8)  # +1 ball ahead, 0 side, -1 behind
         reward = progress + ALIGN_WEIGHT * align - TIME_PENALTY
         if dist < GOAL_THRES:
           reward += GOAL_REWARD
+      case "F":
+        # Action-conditioned heading/progress reward
+        progress = self.prev_dist - dist
+        heading_progress = align - self.prev_align
+        action_id = int(action[0])
+        if action_id == 0:  # forward
+          reward = PROGRESS_WEIGHT * progress + ALIGN_WEIGHT * max(align, 0.0) - TIME_PENALTY
+        else:               # turn left / turn right
+          reward = HEADING_PROGRESS_WEIGHT * heading_progress - TIME_PENALTY
+        if dist < GOAL_THRES:
+          reward += GOAL_REWARD
       case _:
-        raise ValueError(f"Unknown REWARD_TYPE: {REWARD_TYPE!r} (expected 'A', 'B', 'C', 'D', or 'E')")
+        raise ValueError(f"Unknown REWARD_TYPE: {REWARD_TYPE!r} (expected 'A', 'B', 'C', 'D', 'E', or 'F')")
 
     self.prev_dist = dist
+    self.prev_align = align
     return reward
 
   def is_done(self):
