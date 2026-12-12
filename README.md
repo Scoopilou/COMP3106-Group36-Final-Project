@@ -6,10 +6,11 @@
 - Mason McLeod (101229241)
 - Paige Noualy (101236315)
 
-## Sources
+## Acknowledgments
 
-- [Deepbots](https://github.com/aidudezzz/deepbots)
-- [Deepbots tutorial project](https://github.com/aidudezzz/deepbots-tutorials)
+- This project implementation is directly built on the DeepBots framework and specifically based on the DeepBots robot Supervisor Scheme Tutorial project.
+- Deepbots framework: [Deepbots](https://github.com/aidudezzz/deepbots)
+- Deepbots robotSupervisorSchemeTutorial tutrila project: [Deepbots tutorial project](https://github.com/aidudezzz/deepbots-tutorials)
 
 ## How to Run
 
