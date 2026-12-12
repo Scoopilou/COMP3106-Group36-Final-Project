@@ -15,18 +15,19 @@ import pathlib
 GOAL_THRES = 0.08           # meters; counts as reaching the ball
 STEPS_PER_EPISODE = 500     # enough to reach a 0.75m ball with turns?
 TIME_PENALTY = 0.01         # per-step reward penalty
+ALIGN_WEIGHT = 0.01         # heading bonus/penalty
 GOAL_REWARD = 10.0          # bonus when the ball is reached
 SOLVED_WINDOW = 20          # size of window of most recent episodes to determine if solved
 SOLVED_SUCCESS_RATE = 0.8   # percent of successes required in success window
 MOTOR_SPEED = 5.0           # wheel velocity magnitude (rad/s)
 NUM_ACTIONS = 3             # forward, turn left, turn right
 EPISODE_LIMIT = 2000        # max training episodes
-TRAINED_AGENT_NAME = "reward_B_2000" 
+TRAINED_AGENT_NAME = "reward_E_2000" 
 LOAD_BASE_AGENT = False
 BALL_Z_POS = 0.02
 WALL_MARGIN = 0.5 # for randomizing position of the ball
 ARENA_HALF = 1.0  # world is 2x2 meters
-REWARD_TYPE = "B"
+REWARD_TYPE = "E"
 
 
 class BallPusherRobot(RobotSupervisorEnv):
@@ -114,7 +115,7 @@ class BallPusherRobot(RobotSupervisorEnv):
 
   def get_reward(self, action=None):
     self._setup_devices()
-    _, _, _, dist = self._goal_in_robot_frame()
+    rel_x, _, _, dist = self._goal_in_robot_frame()
 
     # Initialize the previous distance from goal
     if self.prev_dist is None:
@@ -137,12 +138,19 @@ class BallPusherRobot(RobotSupervisorEnv):
         if dist < GOAL_THRES:
           reward += GOAL_REWARD
       case "D":
-        # ANOTHER dense distance reward
+        # Distance reward
         reward = -dist
         if dist < GOAL_THRES:
           reward += GOAL_REWARD
+      case "E":
+        # Heading-based progress reward
+        progress = self.prev_dist - dist
+        align = rel_x / (dist + 1e-8)  # +1 ball ahead, 0 side, -1 behind
+        reward = progress + ALIGN_WEIGHT * align - TIME_PENALTY
+        if dist < GOAL_THRES:
+          reward += GOAL_REWARD
       case _:
-        raise ValueError(f"Unknown REWARD_TYPE: {REWARD_TYPE!r} (expected 'A', 'B', 'C', or 'D')")
+        raise ValueError(f"Unknown REWARD_TYPE: {REWARD_TYPE!r} (expected 'A', 'B', 'C', 'D', or 'E')")
 
     self.prev_dist = dist
     return reward
