@@ -19,17 +19,18 @@ ALIGN_WEIGHT = 0.01         # heading bonus/penalty
 PROGRESS_WEIGHT = 10.0      # scales millimetre-scale distance progress for F
 HEADING_PROGRESS_WEIGHT = 1.0  # scales turn-step heading improvement for F
 GOAL_REWARD = 10.0          # bonus when the ball is reached
-SOLVED_WINDOW = 4000          # size of window of most recent episodes to determine if solved
-SOLVED_SUCCESS_RATE = 1.0   # percent of successes required in success window
+SOLVED_WINDOW = 100         # size of window of most recent episodes to determine if solved
+SOLVED_SUCCESS_RATE = 0.8   # percent of successes required in success window
 MOTOR_SPEED = 5.0           # wheel velocity magnitude (rad/s)
 NUM_ACTIONS = 3             # forward, turn left, turn right
-EPISODE_LIMIT = 4000        # max training episodes
-TRAINED_AGENT_NAME = "reward_F_4000" 
-LOAD_BASE_AGENT = False
-BALL_Z_POS = 0.02
-WALL_MARGIN = 0.5 # for randomizing position of the ball
-ARENA_HALF = 1.0  # world is 2x2 meters
-REWARD_TYPE = "F"
+EPISODE_LIMIT = 4000        # max training episodes (set this to 0 to skip training and test a loaded agent)
+# If loading an agent, this name needs to match the agent files in /trained_agents (minus the _actor/critic at the end).
+TRAINED_AGENT_NAME = "reward_F_4000"
+LOAD_BASE_AGENT = False     # Set this to true if you want to load a pretrained agent from /trained_agents
+BALL_Z_POS = 0.02           # Constant for the ball's z position
+WALL_MARGIN = 0.5           # For randomizing position of the ball
+ARENA_HALF = 1.0            # World is 2x2 meters
+REWARD_TYPE = "F"           # Options: A, B, C, D, E, or F. These correspond to the reward function listed in get_reward()
 
 
 class BallPusherRobot(RobotSupervisorEnv):
